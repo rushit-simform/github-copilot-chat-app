@@ -1,0 +1,119 @@
+{
+  "name": "Daily Project Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "cron-1",
+      "name": "Daily at 9 AM",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/webhook/project-analysis",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ { \"action\": \"daily_analysis\", \"timestamp\": $now } }}"
+      },
+      "id": "http-1",
+      "name": "Trigger MCP Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stats = $input.first().json.stats;\nconst report = {\n  projectName: 'React Chat + MCP',\n  date: new Date().toLocaleDateString(),\n  summary: {\n    totalFiles: stats.totalFiles,\n    projectSize: stats.sizeInMB + ' MB',\n    topFileTypes: stats.topFileTypes.map(([ext, count]) => `${ext}: ${count} files`).join('\\n'),\n    packages: stats.packageFiles.length\n  },\n  healthScore: calculateHealthScore(stats)\n};\n\nfunction calculateHealthScore(stats) {\n  let score = 100;\n  \n  // Deduct points for large project size\n  if (parseFloat(stats.sizeInMB) > 50) score -= 10;\n  \n  // Bonus for TypeScript usage\n  const tsFiles = stats.filesByType['.tsx'] + stats.filesByType['.ts'] || 0;\n  if (tsFiles > stats.totalFiles * 0.7) score += 10;\n  \n  return Math.max(0, Math.min(100, score));\n}\n\nreturn { json: report };"
+      },
+      "id": "code-1",
+      "name": "Generate Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "team@yourcompany.com",
+        "subject": "📊 Daily Project Report - {{ $json.projectName }}",
+        "emailFormat": "html",
+        "message": "<h2>{{ $json.projectName }} - Daily Report</h2><p><strong>Date:</strong> {{ $json.date }}</p><h3>Project Statistics</h3><ul><li><strong>Total Files:</strong> {{ $json.summary.totalFiles }}</li><li><strong>Project Size:</strong> {{ $json.summary.projectSize }}</li><li><strong>Package Files:</strong> {{ $json.summary.packages }}</li></ul><h3>File Distribution</h3><pre>{{ $json.summary.topFileTypes }}</pre><h3>Health Score</h3><p style=\"font-size: 24px; color: {{ $json.healthScore >= 80 ? 'green' : $json.healthScore >= 60 ? 'orange' : 'red' }}\">{{ $json.healthScore }}/100</p>"
+      },
+      "id": "email-1",
+      "name": "Send Email Report",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [900, 300],
+      "credentials": {
+        "smtp": {
+          "id": "email-credentials",
+          "name": "Email SMTP"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Trigger MCP Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger MCP Analysis": {
+      "main": [
+        [
+          {
+            "node": "Generate Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Report": {
+      "main": [
+        [
+          {
+            "node": "Send Email Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "your-instance-id"
+  },
+  "id": "daily-project-report",
+  "tags": [
+    {
+      "createdAt": "2025-01-08T11:00:00.000Z",
+      "updatedAt": "2025-01-08T11:00:00.000Z",
+      "id": "mcp-integration",
+      "name": "MCP Integration"
+    }
+  ]
+}

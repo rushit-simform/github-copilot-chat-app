@@ -1,0 +1,32 @@
+{
+  "server": {
+    "name": "filesystem-mcp-server",
+    "version": "1.0.0",
+    "executable": "node",
+    "args": ["./mcp-server/dist/index.js"],
+    "workingDirectory": "."
+  },
+  "configuration": {
+    "excludePatterns": [
+      "node_modules/**",
+      "dist/**", 
+      ".git/**",
+      "build/**",
+      "coverage/**"
+    ],
+    "watchPaths": [
+      "src/**",
+      "public/**"
+    ],
+    "analysisDepth": 3,
+    "enableFileWatching": true,
+    "maxFileSize": "10MB"
+  },
+  "features": {
+    "fileOperations": true,
+    "directoryWatching": true,
+    "projectAnalysis": true,
+    "searchCapabilities": true,
+    "realTimeMonitoring": true
+  }
+}
